@@ -17,7 +17,7 @@ In the Lesson 1 Concept Lab PDF (attach it): three references (Land Lines, Patat
 ### Interaction mapping
 | Action | Detected | Interpreted as | Response | Feedback | Input stops / unclear / unavailable |
 |---|---|---|---|---|---|
-| Click a window, or Enter/Space | which window | toggle that light | window and the patch below it turn on or off together | picture changes, status sentence | state stays as it is; clicks outside windows do nothing; keyboard works without a mouse |
+| Click a window, or Enter/Space | which window | toggle that light | curtains open, that room's person appears, and a patch in that room's colour and width turns on or off with it (pink music room, narrow blue study, wide orange kitchen) | picture changes, status sentence | state stays as it is; clicks outside windows do nothing; keyboard works without a mouse |
 | Drag slider, or arrow keys | position 0–360 | minutes from 6 PM to midnight | sky and courtyard darken, stars appear | time label | scene holds at last time; windows are never reset |
 | Hover or focus a window (version B) | pointer/focus target | "which patch is yours?" | dashed outline on that window's path area | outline | disappears when pointer leaves; touch screens have no hover |
 
@@ -83,6 +83,7 @@ The handout names Codex. TODO (Clark): confirm with the teacher that Claude Code
 | First prototype | 「幫我做出來」 | one-scene SVG page | toggle and slider worked | browser checks | TODO |
 | Build everything | 「幫我全部做好」 | Sound Lab prototype, test sheet | out of final scope | browser checks | TODO |
 | Mac app | 「他說要做類似pwa對吧，要不然你用rust 然後設計成tauri 成mac的app」 | Tauri app | handout later showed an app/PWA is not required | app launched | dropped: 「那就不用做app了 你做網頁用吧」 |
+| Distinct rooms | 「我覺得人應該要在房子裡，然後開窗戶或是登。然後每個燈要有不一樣的感覺，現在這每個窗戶與燈都一樣根本沒差」 | music room, study, kitchen, each with its own people, light colour and patch shape | toggle and slider unchanged | Chrome screenshot | my feedback: identical windows made no difference to mood |
 | Visual design | 「對呀，但是你太單調了，要有點造型吧」 | illustrated sky, building, window interiors | controls unchanged | screenshots | TODO |
 | Meet the handout | 「你做做看，我要滿分喔」 | start/end screens, A/B versions, this index | checks in section 7 passed | Chrome | TODO |
 
