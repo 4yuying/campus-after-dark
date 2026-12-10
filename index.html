@@ -76,6 +76,10 @@
   .hop { animation:hop 1.2s ease-in-out infinite alternate; }
   @keyframes hop { to { transform:translateY(-5px); } }
   @media (prefers-reduced-motion: reduce) { .rise, .sway, .hop { animation:none; } .curtain .cl, .curtain .cr { transition:none; } }
+  #sun, #moon { transition:transform .25s linear, opacity .25s linear; }
+  #meteor.go { animation:meteor 4s ease-in infinite; }
+  @keyframes meteor { 0% { opacity:0; transform:translate(0,0); } 8% { opacity:1; } 25%, 100% { opacity:0; transform:translate(190px,96px); } }
+  @media (prefers-reduced-motion: reduce) { #meteor.go { animation:none; } #sun, #moon { transition:none; } }
 </style>
 </head>
 <body>
@@ -121,6 +125,7 @@
         <radialGradient id="halo1"><stop offset="0" stop-color="#8fd4ff" stop-opacity=".75"/><stop offset="1" stop-color="#8fd4ff" stop-opacity="0"/></radialGradient>
         <linearGradient id="beam2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffa22e" stop-opacity=".95"/><stop offset="1" stop-color="#ffa22e" stop-opacity=".4"/></linearGradient>
         <radialGradient id="halo2"><stop offset="0" stop-color="#ffa22e" stop-opacity=".75"/><stop offset="1" stop-color="#ffa22e" stop-opacity="0"/></radialGradient>
+        <linearGradient id="eveSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f3478"/><stop offset=".55" stop-color="#4f6fc0"/><stop offset=".8" stop-color="#b58fc4"/></linearGradient>
         <radialGradient id="halo">
           <stop offset="0" stop-color="#ffdf8a" stop-opacity=".65"/>
           <stop offset="1" stop-color="#ffdf8a" stop-opacity="0"/>
@@ -128,14 +133,16 @@
       </defs>
 
       <rect width="800" height="500" fill="url(#duskSky)"/>
+      <rect class="amb" id="evening" width="800" height="500" fill="url(#eveSky)" opacity="0"/>
       <rect class="amb" id="night" width="800" height="500" fill="url(#nightSky)" opacity="0"/>
       <g class="amb" id="stars" fill="#fff" opacity="0">
         <circle cx="60" cy="60" r="2"/><circle cx="150" cy="115" r="1.5"/><circle cx="235" cy="45" r="2"/><circle cx="330" cy="80" r="1.5"/><circle cx="500" cy="40" r="2"/><circle cx="585" cy="125" r="1.5"/><circle cx="745" cy="165" r="2"/><circle cx="45" cy="205" r="1.5"/><circle cx="715" cy="35" r="1.5"/>
       </g>
-      <circle cx="660" cy="75" r="62" fill="url(#halo)"/>
+      <g id="sun"><circle cx="150" cy="255" r="80" fill="#ffd27a" opacity=".35"/><circle cx="150" cy="255" r="42" fill="#ffd56b"/></g>
+      <g id="moon"><circle cx="660" cy="75" r="62" fill="url(#halo)"/>
       <circle cx="660" cy="75" r="30" fill="#fff0bd"/>
-      <g fill="#e8d493"><circle cx="650" cy="66" r="6"/><circle cx="671" cy="84" r="4"/><circle cx="668" cy="62" r="2.5"/></g>
-      <g fill="#fff" opacity=".35"><path d="M70 130q15-26 45-14q22-24 48 0q30-2 30 20H70z"/><path d="M500 165q12-20 34-10q18-18 38 0q22-2 22 15h-94z"/></g>
+      <g fill="#e8d493"><circle cx="650" cy="66" r="6"/><circle cx="671" cy="84" r="4"/><circle cx="668" cy="62" r="2.5"/></g></g>
+      <g id="clouds" fill="#fff" opacity=".35"><path d="M70 130q15-26 45-14q22-24 48 0q30-2 30 20H70z"/><path d="M500 165q12-20 34-10q18-18 38 0q22-2 22 15h-94z"/></g>
       <path class="amb" data-c="#9a6592,#1b2050" d="M0 330Q110 245 230 305T470 290T800 280V380H0Z"/>
 
       <!-- trees -->
@@ -155,9 +162,13 @@
       <g class="amb" data-c="#e9b3a0,#6a5282" opacity=".55"><path d="M150 222h30v10h-30zM300 214h30v10h-30zM465 220h30v10h-30zM620 235h30v10h-30zM165 335h30v10h-30zM305 350h30v10h-30zM470 332h30v10h-30zM610 352h30v10h-30z"/></g>
       <rect class="amb" data-c="#f1ddc4,#7a6c96" x="135" y="196" width="530" height="12" stroke="#1d1c33" stroke-width="3"/>
       <circle cx="400" cy="142" r="28" fill="#fff3dc" stroke="#1d1c33" stroke-width="5"/>
-      <path d="M400 142V123M400 142l13 8" stroke="#1d1c33" stroke-width="4" stroke-linecap="round" fill="none"/>
+      <path id="minuteHand" d="M400 142V121" stroke="#1d1c33" stroke-width="4" stroke-linecap="round" fill="none"/>
+      <path id="hourHand" d="M400 142V129" stroke="#1d1c33" stroke-width="5" stroke-linecap="round"/>
       <g class="amb" data-c="#f1ddc4,#7a6c96" stroke="#1d1c33" stroke-width="3"><rect x="167" y="323" width="126" height="10"/><rect x="337" y="323" width="126" height="10"/><rect x="507" y="323" width="126" height="10"/></g>
       <g class="amb" data-c="#47705a,#102b2c"><circle cx="150" cy="375" r="20"/><circle cx="176" cy="380" r="15"/><circle cx="650" cy="375" r="20"/><circle cx="624" cy="380" r="15"/></g>
+
+      <rect class="amb" id="veil" width="800" height="500" fill="#03041a" opacity="0" pointer-events="none"/>
+      <path id="meteor" d="M95 45l75 38" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity="0"/>
 
       <!-- light on the path: each room throws its own colour and shape -->
       <polygon class="pool" id="pool0" fill="url(#beam0)" points="175,325 285,325 325,485 100,485"/>
@@ -203,7 +214,7 @@
         <rect width="110" height="100" fill="none" stroke="#1d1c33" stroke-width="6"/>
         <rect class="ring" x="-10" y="-10" width="130" height="120" rx="6"/>
       </g>
-      <g fill="#fff59a" pointer-events="none"><circle class="fly" cx="95" cy="420" r="3"/><circle class="fly" cx="130" cy="455" r="2.5" style="animation-delay:-2s"/><circle class="fly" cx="705" cy="430" r="3" style="animation-delay:-1s"/><circle class="fly" cx="750" cy="465" r="2" style="animation-delay:-3s"/></g>
+      <g id="flies" fill="#fff59a" pointer-events="none"><circle class="fly" cx="95" cy="420" r="3"/><circle class="fly" cx="130" cy="455" r="2.5" style="animation-delay:-2s"/><circle class="fly" cx="705" cy="430" r="3" style="animation-delay:-1s"/><circle class="fly" cx="750" cy="465" r="2" style="animation-delay:-3s"/></g>
     </svg>
   </div>
 
@@ -266,9 +277,27 @@ function setTime() {
     const [dusk, night] = el.dataset.c.split(',');
     el.style.fill = mix(dusk, night, t);
   });
-  document.getElementById('stars').style.opacity = t;
-  document.getElementById('night').style.opacity = t;
-  document.getElementById('clock').textContent = timeLabel(m);
+  const clamp = v => Math.max(0, Math.min(1, v));
+  const el = id => document.getElementById(id);
+  // four feelings: golden dusk, blue evening, starry night, deep midnight
+  el('evening').style.opacity = clamp(t / 0.33);
+  el('night').style.opacity = clamp((t - 0.33) / 0.45);
+  el('veil').style.opacity = clamp((t - 0.6) / 0.4) * 0.4;
+  el('stars').style.opacity = clamp((t - 0.35) / 0.4);
+  el('flies').style.opacity = clamp((t - 0.25) / 0.4);
+  el('clouds').style.opacity = 0.45 * (1 - t);
+  el('sun').style.transform = `translateY(${t * 340}px)`;
+  el('sun').style.opacity = clamp(1 - t / 0.3);
+  el('moon').style.transform = `translateY(${(1 - t) * 90}px)`;
+  el('moon').style.opacity = 0.2 + 0.8 * clamp(t / 0.5);
+  el('hourHand').setAttribute('transform', `rotate(${(6 + m / 60) * 30} 400 142)`);
+  el('minuteHand').setAttribute('transform', `rotate(${(m % 60) * 6} 400 142)`);
+  el('meteor').classList.toggle('go', t > 0.9);
+  // lamps are faint while the sky is still bright and strongest at midnight
+  [0, 1, 2].forEach(i => el('pool' + i).style.opacity = 0.4 + 0.6 * t);
+  document.querySelectorAll('#scene .win ellipse.glow').forEach(g => g.style.opacity = 0.15 + 0.85 * t);
+  const mood = m < 60 ? 'golden and busy' : m < 180 ? 'blue and calm' : m < 300 ? 'quiet and starry' : 'deep and still';
+  el('clock').textContent = `${timeLabel(m)} · ${mood}`;
   slider.setAttribute('aria-valuetext', timeLabel(m));
 }
 
