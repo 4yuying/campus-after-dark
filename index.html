@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campus After Dark</title>
+<meta name="claude:search" content="Campus After Dark is a small interactive illustration of a school courtyard. Click three classroom windows to light the path, drag a slider from dusk to midnight, and save two scenes to compare their moods.">
+<style>
+  :root { --paper:#f7f1e6; --card:#fffbf3; --ink:#25223d; --muted:#6a6585; --focus:#b4530a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.5 system-ui,-apple-system,sans-serif; }
+  main { max-width:880px; margin:0 auto; padding:20px 16px 40px; }
+  h1 { margin:0 0 2px; font-size:28px; }
+  p { margin:0 0 14px; color:var(--muted); }
+  .stage { position:relative; border:3px solid var(--ink); border-radius:12px; overflow:hidden; line-height:0; max-width:max(320px, calc((100vh - 230px) * 1.6)); }
+  .stage svg { width:100%; height:auto; display:block; }
+  /* ambient colours fade; window and light toggles are immediate */
+  .amb { transition: fill .25s linear, stroke .25s linear, opacity .25s linear; }
+  .win { cursor:pointer; outline:none; }
+  .win .glass { fill:#2f3048; }
+  .win .glow, .pool { visibility:hidden; }
+  .win[aria-pressed="true"] .glass { fill:#ffe49c; }
+  .win[aria-pressed="true"] .glow { visibility:visible; }
+  .pool.on { visibility:visible; }
+  .win .ring { fill:none; stroke:transparent; stroke-width:5; }
+  .win:hover .ring { stroke:#ffffff88; }
+  .win:focus-visible .ring { stroke:#fff; stroke-dasharray:12 6; }
+  .time { display:grid; grid-template-columns:auto 1fr auto; gap:12px; align-items:center; margin-top:14px; max-width:max(320px, calc((100vh - 230px) * 1.6)); }
+  input[type=range] { width:100%; accent-color:#3b3560; height:32px; }
+  :focus-visible { outline:3px solid var(--focus); outline-offset:3px; }
+  .bar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:10px; }
+  button { font:inherit; padding:7px 16px; border-radius:8px; border:2px solid var(--ink); background:var(--card); color:var(--ink); cursor:pointer; }
+  button:disabled { opacity:.45; cursor:default; }
+  #clock { font-weight:600; font-variant-numeric:tabular-nums; margin-right:auto; }
+  .scenes { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px; margin-top:18px; }
+  figure { margin:0; background:var(--card); border:2px solid var(--ink); border-radius:10px; padding:8px; }
+  figure svg { width:100%; height:auto; border-radius:5px; display:block; }
+  figcaption { font-size:14px; margin-top:6px; }
+  figure input { font:inherit; width:100%; margin-top:4px; padding:6px; border:1px solid var(--muted); border-radius:6px; }
+  @media (prefers-reduced-motion: reduce) { .amb { transition:none; } }
+  /* storybook night theme */
+  body { background:radial-gradient(circle at 50% -10%, #4a3d72, #17142e 70%) fixed; color:#fff3dc; font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif; }
+  h1 { font-size:34px; letter-spacing:.5px; color:#ffe3a0; text-shadow:0 0 18px #ffbe4d88; }
+  p { color:#cfc6ee; }
+  .stage { border:6px solid #fff3dc; border-radius:22px; box-shadow:0 18px 50px #0008, 0 0 0 3px #7a63b8; }
+  input[type=range] { accent-color:#ffcb5c; }
+  button { background:#ffd774; border:0; border-radius:999px; font-weight:700; color:#2a2050; box-shadow:0 4px 0 #b9852a; }
+  button:active { transform:translateY(3px); box-shadow:0 1px 0 #b9852a; }
+  figure { background:#fff3dc; color:#2a2050; border:0; transform:rotate(-1deg); box-shadow:0 8px 24px #0007; }
+  figure:nth-child(2) { transform:rotate(1.2deg); }
+  :focus-visible { outline-color:#8ff0ff; }
+  .fly { animation:fly 5s ease-in-out infinite alternate; }
+  @keyframes fly { to { transform:translate(14px,-18px); opacity:.25; } }
+  @media (prefers-reduced-motion: reduce) { .fly { animation:none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Campus After Dark</h1>
+  <p>Make the courtyard feel the way you want it to.</p>
+
+  <div class="stage">
+    <svg id="scene" viewBox="0 0 800 500" role="group" aria-label="School courtyard with three classroom windows">
+      <defs>
+        <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ffcf66" stop-opacity=".95"/>
+          <stop offset="1" stop-color="#ffcf66" stop-opacity=".55"/>
+        </linearGradient>
+        <linearGradient id="duskSky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#6d5aa8"/><stop offset=".45" stop-color="#d9789a"/><stop offset=".75" stop-color="#ffb77a"/>
+        </linearGradient>
+        <linearGradient id="nightSky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#080b24"/><stop offset=".75" stop-color="#293067"/>
+        </linearGradient>
+        <radialGradient id="halo">
+          <stop offset="0" stop-color="#ffdf8a" stop-opacity=".65"/>
+          <stop offset="1" stop-color="#ffdf8a" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+
+      <rect width="800" height="500" fill="url(#duskSky)"/>
+      <rect class="amb" id="night" width="800" height="500" fill="url(#nightSky)" opacity="0"/>
+      <g class="amb" id="stars" fill="#fff" opacity="0">
+        <circle cx="60" cy="60" r="2"/><circle cx="150" cy="115" r="1.5"/><circle cx="235" cy="45" r="2"/><circle cx="330" cy="80" r="1.5"/><circle cx="500" cy="40" r="2"/><circle cx="585" cy="125" r="1.5"/><circle cx="745" cy="165" r="2"/><circle cx="45" cy="205" r="1.5"/><circle cx="715" cy="35" r="1.5"/>
+      </g>
+      <circle cx="660" cy="75" r="62" fill="url(#halo)"/>
+      <circle cx="660" cy="75" r="30" fill="#fff0bd"/>
+      <g fill="#e8d493"><circle cx="650" cy="66" r="6"/><circle cx="671" cy="84" r="4"/><circle cx="668" cy="62" r="2.5"/></g>
+      <g fill="#fff" opacity=".35"><path d="M70 130q15-26 45-14q22-24 48 0q30-2 30 20H70z"/><path d="M500 165q12-20 34-10q18-18 38 0q22-2 22 15h-94z"/></g>
+      <path class="amb" data-c="#9a6592,#1b2050" d="M0 330Q110 245 230 305T470 290T800 280V380H0Z"/>
+
+      <!-- trees -->
+      <g class="amb" data-c="#5d4a55,#171326"><rect x="54" y="300" width="16" height="90" rx="5"/><rect x="735" y="310" width="14" height="80" rx="5"/></g>
+      <g class="amb" data-c="#4f7a6e,#12302f"><circle cx="62" cy="268" r="45"/><circle cx="30" cy="300" r="32"/><circle cx="96" cy="302" r="34"/><circle cx="742" cy="282" r="40"/><circle cx="772" cy="315" r="30"/><circle cx="712" cy="318" r="28"/></g>
+
+      <!-- ground -->
+      <rect class="amb" data-c="#6f8a62,#16283a" y="370" width="800" height="130"/>
+      <polygon class="amb" data-c="#b79a9a,#34345a" points="135,370 665,370 765,500 35,500"/>
+
+      <!-- building -->
+      <rect class="amb" data-c="#c4705f,#44305a" x="135" y="200" width="530" height="180" stroke="#1d1c33" stroke-width="4"/>
+      <polygon class="amb" data-c="#5b4a7c,#231d45" points="110,202 400,70 690,202" stroke="#1d1c33" stroke-width="4"/>
+      <g class="amb" data-c="#9c5348,#32244a"><rect x="560" y="95" width="34" height="62"/></g>
+      <polygon class="amb" data-c="#5b4a7c,#231d45" points="540,138 690,207 540,207"/>
+      <path d="M110 202L400 70L690 202" fill="none" stroke="#1d1c33" stroke-width="9" stroke-linejoin="round"/>
+      <g class="amb" data-c="#e9b3a0,#6a5282" opacity=".55"><path d="M150 222h30v10h-30zM300 214h30v10h-30zM465 220h30v10h-30zM620 235h30v10h-30zM165 335h30v10h-30zM305 350h30v10h-30zM470 332h30v10h-30zM610 352h30v10h-30z"/></g>
+      <rect class="amb" data-c="#f1ddc4,#7a6c96" x="135" y="196" width="530" height="12" stroke="#1d1c33" stroke-width="3"/>
+      <circle cx="400" cy="142" r="28" fill="#fff3dc" stroke="#1d1c33" stroke-width="5"/>
+      <path d="M400 142V123M400 142l13 8" stroke="#1d1c33" stroke-width="4" stroke-linecap="round" fill="none"/>
+      <g class="amb" data-c="#f1ddc4,#7a6c96" stroke="#1d1c33" stroke-width="3"><rect x="192" y="305" width="96" height="10"/><rect x="352" y="305" width="96" height="10"/><rect x="512" y="305" width="96" height="10"/></g>
+      <g class="amb" data-c="#47705a,#102b2c"><circle cx="150" cy="375" r="20"/><circle cx="176" cy="380" r="15"/><circle cx="650" cy="375" r="20"/><circle cx="624" cy="380" r="15"/></g>
+
+      <!-- light on the path: one pool per window, directly beneath it -->
+      <polygon class="pool" id="pool0" fill="url(#beam)" points="200,305 280,305 305,480 135,480"/>
+      <polygon class="pool" id="pool1" fill="url(#beam)" points="360,305 440,305 485,480 315,480"/>
+      <polygon class="pool" id="pool2" fill="url(#beam)" points="520,305 600,305 665,480 495,480"/>
+
+      <g class="win" role="button" tabindex="0" aria-pressed="false" aria-label="Left window light" data-i="0" transform="translate(200 225)">
+        <ellipse class="glow" cx="40" cy="40" rx="76" ry="76" fill="url(#halo)"/>
+        <rect class="glass" width="80" height="80" stroke="#1d1c33" stroke-width="5"/>
+        <g class="glow"><path d="M4 8Q40 28 76 8" stroke="#a0662f" stroke-width="2" fill="none"/><path d="M14 13l6 11 5-9zM35 18l5 11 6-11zM57 15l4 10 7-12z" fill="#e8636f"/><rect x="14" y="63" width="18" height="15" fill="#b5643c"/><path d="M23 63Q6 52 11 40Q24 46 23 63Q24 42 36 42Q38 56 23 63" fill="#4f8a52"/></g><path d="M40 0V80M0 40H80" stroke="#6d5d6d" stroke-width="4"/>
+        <rect class="ring" x="-10" y="-10" width="100" height="100" rx="5"/>
+      </g>
+      <g class="win" role="button" tabindex="0" aria-pressed="false" aria-label="Middle window light" data-i="1" transform="translate(360 225)">
+        <ellipse class="glow" cx="40" cy="40" rx="76" ry="76" fill="url(#halo)"/>
+        <rect class="glass" width="80" height="80" stroke="#1d1c33" stroke-width="5"/>
+        <g class="glow" fill="#4a3258"><circle cx="40" cy="42" r="13"/><path d="M17 78Q20 56 40 56T63 78Z"/><path d="M24 66l16 5 16-5v11l-16 4-16-4z" fill="#5aa6c4"/></g><path d="M40 0V80M0 40H80" stroke="#6d5d6d" stroke-width="4"/>
+        <rect class="ring" x="-10" y="-10" width="100" height="100" rx="5"/>
+      </g>
+      <g class="win" role="button" tabindex="0" aria-pressed="false" aria-label="Right window light" data-i="2" transform="translate(520 225)">
+        <ellipse class="glow" cx="40" cy="40" rx="76" ry="76" fill="url(#halo)"/>
+        <rect class="glass" width="80" height="80" stroke="#1d1c33" stroke-width="5"/>
+        <g class="glow" fill="#4a3258"><ellipse cx="30" cy="66" rx="15" ry="12"/><circle cx="30" cy="49" r="10"/><path d="M21 45l1-13 9 8zM31 40l9-8v13z"/><path d="M43 72q16 1 12-17" stroke="#4a3258" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M55 22h18l5 14H50zM62 36h4v10h-4z" fill="#d9783f"/></g><path d="M40 0V80M0 40H80" stroke="#6d5d6d" stroke-width="4"/>
+        <rect class="ring" x="-10" y="-10" width="100" height="100" rx="5"/>
+      </g>
+      <g fill="#fff59a" pointer-events="none"><circle class="fly" cx="95" cy="420" r="3"/><circle class="fly" cx="130" cy="455" r="2.5" style="animation-delay:-2s"/><circle class="fly" cx="705" cy="430" r="3" style="animation-delay:-1s"/><circle class="fly" cx="750" cy="465" r="2" style="animation-delay:-3s"/></g>
+    </svg>
+  </div>
+
+  <div class="time">
+    <label for="time">Dusk</label>
+    <input id="time" type="range" min="0" max="360" step="15" value="0" aria-label="Time of night">
+    <span aria-hidden="true">Midnight</span>
+  </div>
+  <div class="bar">
+    <span id="clock"></span>
+    <button id="save" type="button">Save scene</button>
+    <button id="reset" type="button">Start over</button>
+  </div>
+
+  <div class="scenes" id="scenes" aria-live="polite"></div>
+</main>
+
+<script>
+const lights = [false, false, false];          // window state, never touched by the slider
+const slider = document.getElementById('time');
+const scene = document.getElementById('scene');
+const windows = [...document.querySelectorAll('.win')];
+
+function toggle(i) {
+  lights[i] = !lights[i];
+  render();
+}
+function render() {
+  windows.forEach((w, i) => {
+    w.setAttribute('aria-pressed', String(lights[i]));
+    document.getElementById('pool' + i).classList.toggle('on', lights[i]);
+  });
+}
+
+const mix = (a, b, t) => '#' + [1, 3, 5].map(k => {
+  const x = parseInt(a.slice(k, k + 2), 16), y = parseInt(b.slice(k, k + 2), 16);
+  return Math.round(x + (y - x) * t).toString(16).padStart(2, '0');
+}).join('');
+
+function timeLabel(m) {                         // 0 = 6:00 PM, 360 = midnight
+  if (m === 360) return 'Midnight · 12:00 AM';
+  const text = `${6 + Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')} PM`;
+  return m === 0 ? 'Dusk · ' + text : text;
+}
+function setTime() {
+  const m = Number(slider.value), t = m / 360;
+  document.querySelectorAll('#scene [data-c]').forEach(el => {
+    const [dusk, night] = el.dataset.c.split(',');
+    el.style.fill = mix(dusk, night, t);
+  });
+  document.getElementById('stars').style.opacity = t;
+  document.getElementById('night').style.opacity = t;
+  document.getElementById('clock').textContent = timeLabel(m);
+  slider.setAttribute('aria-valuetext', timeLabel(m));
+}
+
+windows.forEach((w, i) => {
+  w.addEventListener('click', () => toggle(i));
+  w.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!e.repeat) toggle(i); }
+  });
+});
+slider.addEventListener('input', setTime);
+
+// Save up to two scenes side by side, to compare two moods
+const saved = [];
+const saveBtn = document.getElementById('save');
+saveBtn.addEventListener('click', () => {
+  if (saved.length >= 2) return;
+  const copy = scene.cloneNode(true);
+  copy.removeAttribute('id');
+  copy.setAttribute('role', 'img');
+  const on = ['left', 'middle', 'right'].filter((_, i) => lights[i]);
+  const summary = `${timeLabel(Number(slider.value))} · ${on.length ? 'lit: ' + on.join(', ') : 'all dark'}`;
+  copy.setAttribute('aria-label', summary);
+  // freeze the picture: no controls, no duplicate ids, current colours kept
+  copy.querySelectorAll('defs').forEach(d => d.remove());
+  copy.querySelectorAll('.pool:not(.on)').forEach(p => p.remove());
+  copy.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+  copy.querySelectorAll('.win').forEach(w => { w.removeAttribute('tabindex'); w.removeAttribute('role'); w.style.pointerEvents = 'none'; });
+  copy.querySelectorAll('.amb').forEach(el => el.classList.remove('amb'));
+
+  const fig = document.createElement('figure');
+  const caption = document.createElement('figcaption');
+  const mood = document.createElement('input');
+  saved.push(fig);
+  caption.textContent = `Scene ${saved.length}: ${summary}`;
+  mood.placeholder = 'How does it feel?';
+  mood.setAttribute('aria-label', `Mood of scene ${saved.length}`);
+  fig.append(copy, caption, mood);
+  document.getElementById('scenes').append(fig);
+  saveBtn.disabled = saved.length >= 2;
+});
+
+document.getElementById('reset').addEventListener('click', () => {
+  lights.fill(false);
+  slider.value = 0;
+  saved.length = 0;
+  saveBtn.disabled = false;
+  document.getElementById('scenes').replaceChildren();
+  render(); setTime();
+});
+
+render(); setTime();
+</script>
+</body>
+</html>
