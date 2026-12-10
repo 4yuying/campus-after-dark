@@ -1,5 +1,7 @@
 # Campus After Dark
 
+**Live:** https://4yuying.github.io/campus-after-dark/
+
 An interactive courtyard: switch classroom lights on and off and move from dusk to midnight to change how a familiar place feels.
 
 - **Target:** Google Chrome on a MacBook Air

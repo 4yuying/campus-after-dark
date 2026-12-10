@@ -3,12 +3,12 @@ Clark Lo · Interactive Creative Experience
 Items marked **TODO (Clark)** need real results or your own words.
 
 ## 1. Live experience
-- URL: TODO (added after deployment)
+- URL: https://4yuying.github.io/campus-after-dark/ (version A: add `?v=a`)
 - Target: Chrome on MacBook Air
 - Alternative input: Tab to a window, Enter or Space to toggle, arrow keys on the time slider. Same outcome as the mouse; the only thing missing is pointer hover (keyboard focus shows the same trace).
 
 ## 2. Source code
-- GitHub: TODO (added after upload). Reproduce: open `index.html`.
+- GitHub: https://github.com/4yuying/campus-after-dark . Reproduce: open `index.html`.
 
 ## 3. Research and proposal
 In the Lesson 1 Concept Lab PDF (attach it): three references (Land Lines, Patatap, Song Maker), three insights, two concepts, selected proposal.
