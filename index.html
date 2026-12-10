@@ -52,9 +52,40 @@
   .fly { animation:fly 5s ease-in-out infinite alternate; }
   @keyframes fly { to { transform:translate(14px,-18px); opacity:.25; } }
   @media (prefers-reduced-motion: reduce) { .fly { animation:none; } }
+  dialog { max-width:430px; border:0; border-radius:20px; padding:24px 26px; background:#fff3dc; color:#2a2050; box-shadow:0 24px 70px #000a; }
+  dialog::backdrop { background:#0d0b20cc; }
+  dialog h2 { margin:0 0 8px; font-size:24px; }
+  dialog p, dialog li { color:#2a2050; }
+  dialog ol { padding-left:20px; margin:0 0 14px; }
+  dialog small { display:block; margin-top:14px; opacity:.75; }
+  #status { width:100%; margin:8px 0 0; font-size:15px; min-height:1.5em; }
+  /* version B: show which patch of path belongs to which window, before and after clicking */
+  .pool.trace { visibility:visible; stroke:#fff; stroke-width:4; stroke-dasharray:12 8; }
+  .pool.trace:not(.on) { fill:none; }
+  .win.linked .ring { stroke:#fff; }
+  .noscript { padding:16px; background:#fff3dc; color:#2a2050; border-radius:12px; }
 </style>
 </head>
 <body>
+<noscript><p class="noscript">Campus After Dark needs JavaScript. Turn it on in your browser, then reload this page.</p></noscript>
+<dialog id="intro" aria-labelledby="introTitle">
+  <h2 id="introTitle">Campus After Dark</h2>
+  <p>It is evening in the courtyard. Decide how it should feel.</p>
+  <ol>
+    <li><b>Click a window</b> to switch its light on or off.</li>
+    <li><b>Drag the slider</b> to move from dusk to midnight.</li>
+    <li><b>Save two scenes</b> that feel different, then press <b>I'm done</b>.</li>
+  </ol>
+  <p>Keyboard: Tab to a window, Enter or Space to switch it, arrow keys on the slider.</p>
+  <button id="begin" type="button" autofocus>Begin</button>
+  <small>No sound, camera or microphone. Nothing you do is uploaded. Original illustration drawn in code.</small>
+</dialog>
+<dialog id="end" aria-labelledby="endTitle">
+  <h2 id="endTitle">Your courtyard</h2>
+  <p id="endText"></p>
+  <button id="back" type="button">Keep exploring</button>
+  <button id="again" type="button">Start over</button>
+</dialog>
 <main>
   <h1>Campus After Dark</h1>
   <p>Make the courtyard feel the way you want it to.</p>
@@ -146,6 +177,9 @@
     <span id="clock"></span>
     <button id="save" type="button">Save scene</button>
     <button id="reset" type="button">Start over</button>
+    <button id="help" type="button">Help</button>
+    <button id="done" type="button">I'm done</button>
+    <p id="status" role="status"></p>
   </div>
 
   <div class="scenes" id="scenes" aria-live="polite"></div>
@@ -157,9 +191,15 @@ const slider = document.getElementById('time');
 const scene = document.getElementById('scene');
 const windows = [...document.querySelectorAll('.win')];
 
+const names = ['left', 'middle', 'right'];
+const status = document.getElementById('status');
+// ?v=a is the first version (light only). The default, version B, also traces window to path.
+const version = new URLSearchParams(location.search).get('v') === 'a' ? 'a' : 'b';
+
 function toggle(i) {
   lights[i] = !lights[i];
   render();
+  status.textContent = `The ${names[i]} window is ${lights[i] ? 'on. Its light falls on the path below.' : 'off.'}`;
 }
 function render() {
   windows.forEach((w, i) => {
@@ -198,6 +238,17 @@ windows.forEach((w, i) => {
 });
 slider.addEventListener('input', setTime);
 
+if (version === 'b') {
+  windows.forEach((w, i) => {
+    const pool = document.getElementById('pool' + i);
+    const update = () => pool.classList.toggle('trace', w.matches(':hover') || w.matches(':focus-visible'));
+    ['pointerenter', 'pointerleave', 'focus', 'blur'].forEach(e => w.addEventListener(e, update));
+    // pointing at a lit patch picks out its window
+    pool.addEventListener('pointerenter', () => { w.classList.add('linked'); pool.classList.add('trace'); });
+    pool.addEventListener('pointerleave', () => { w.classList.remove('linked'); pool.classList.remove('trace'); });
+  });
+}
+
 // Save up to two scenes side by side, to compare two moods
 const saved = [];
 const saveBtn = document.getElementById('save');
@@ -212,6 +263,7 @@ saveBtn.addEventListener('click', () => {
   // freeze the picture: no controls, no duplicate ids, current colours kept
   copy.querySelectorAll('defs').forEach(d => d.remove());
   copy.querySelectorAll('.pool:not(.on)').forEach(p => p.remove());
+  copy.querySelectorAll('.trace, .linked').forEach(el => el.classList.remove('trace', 'linked'));
   copy.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
   copy.querySelectorAll('.win').forEach(w => { w.removeAttribute('tabindex'); w.removeAttribute('role'); w.style.pointerEvents = 'none'; });
   copy.querySelectorAll('.amb').forEach(el => el.classList.remove('amb'));
@@ -228,16 +280,32 @@ saveBtn.addEventListener('click', () => {
   saveBtn.disabled = saved.length >= 2;
 });
 
-document.getElementById('reset').addEventListener('click', () => {
+function startOver() {
   lights.fill(false);
   slider.value = 0;
   saved.length = 0;
   saveBtn.disabled = false;
   document.getElementById('scenes').replaceChildren();
+  document.querySelectorAll('.trace, .linked').forEach(el => el.classList.remove('trace', 'linked'));
   render(); setTime();
-});
+  status.textContent = 'Back to dusk with all windows dark.';
+}
+document.getElementById('reset').addEventListener('click', startOver);
 
-render(); setTime();
+const intro = document.getElementById('intro'), end = document.getElementById('end');
+document.getElementById('begin').addEventListener('click', () => intro.close());
+document.getElementById('help').addEventListener('click', () => intro.showModal());
+document.getElementById('done').addEventListener('click', () => {
+  const on = names.filter((_, i) => lights[i]);
+  document.getElementById('endText').textContent =
+    `${timeLabel(Number(slider.value))}, ${on.length ? 'with light from the ' + on.join(' and ') + ' window' + (on.length > 1 ? 's' : '') : 'with every window dark'}. You saved ${saved.length} of 2 scenes. How does your courtyard feel?`;
+  end.showModal();
+});
+document.getElementById('back').addEventListener('click', () => end.close());
+document.getElementById('again').addEventListener('click', () => { end.close(); startOver(); intro.showModal(); });
+
+render(); setTime(); status.textContent = '';
+intro.showModal();
 </script>
 </body>
 </html>
